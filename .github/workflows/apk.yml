@@ -1,20 +1,18 @@
 name: Krasnoe i Beloe APK
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download files
+      - name: Download project
         uses: actions/checkout@v4
-
-      - name: Extract game
-        run: unzip -q KrasnoeBeloe-APK.zip -d app
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -27,22 +25,23 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Extract game
+        run: unzip -q KrasnoeBeloe-APK.zip -d game
+
       - name: Install dependencies
-        working-directory: app
+        working-directory: game
         run: npm install
 
       - name: Create Android project
-        working-directory: app
+        working-directory: game
         run: npx cap add android
 
-      - name: Configure game
-        working-directory: app
-        run: |
-          sed -i 's/<activity/<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
-          npx cap sync android
+      - name: Sync Android
+        working-directory: game
+        run: npx cap sync android
 
       - name: Build APK
-        working-directory: app/android
+        working-directory: game/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -51,4 +50,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: KrasnoeBeloe-APK
-          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          path: game/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
